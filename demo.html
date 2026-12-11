@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLACKOUT – ActiveBoard-Labor</title>
+<style>
+*{box-sizing:border-box}
+body{background:#102438;color:white;font:20px system-ui;margin:0;padding:20px}
+main{max-width:1200px;margin:auto}
+h1{color:#ffdc79}
+button,select,input{font:inherit}
+button,select{background:#294b65;color:white;border:0;border-radius:9px;padding:12px;margin:4px}
+button:focus{outline:3px solid #55d9ff}
+svg{width:100%;background:#162f45;border-radius:15px}
+section{background:#203b50;padding:14px;margin:12px 0;border-radius:12px}
+#values{color:#83e4df;font-size:26px}
+#question{color:#ffdc79;font-size:24px}
+small{color:#bccddd}
+</style>
+</head>
+<body>
+<main>
+<h1>⚡ MISSION BLACKOUT</h1>
+<p>Interaktives ActiveBoard-Labor</p>
+<section>
+<button onclick="mode(1)">Einfacher Stromkreis</button>
+<button onclick="mode(2)">Reihenschaltung</button>
+<button onclick="mode(3)">Parallelschaltung</button>
+</section>
+<svg id="board" viewBox="0 0 900 440"></svg>
+<section>
+<button id="switch" onclick="closed=!closed;draw()">Schalter</button>
+<button id="lamp1" onclick="l1=!l1;draw()">Lampe 1</button>
+<button id="lamp2" onclick="l2=!l2;draw()">Lampe 2</button>
+<button onclick="flow=!flow;draw()">Elektronen ein/aus</button>
+<button onclick="real=!real;draw()">Bauteile / Schaltzeichen</button>
+</section>
+<section>
+Spannung:
+<input id="voltage" type="range" min="1" max="12" value="6" oninput="draw()">
+<strong id="u"></strong>
+</section>
+<section>
+<h2>🔬 Messlabor</h2>
+<button onclick="measure=!measure;draw()">Messgeräte ein/aus</button>
+<select id="point" onchange="draw()">
+<option value="0">Gesamtstrom / Quelle</option>
+<option value="1">Lampe 1</option>
+<option value="2">Lampe 2</option>
+</select>
+<p id="values"></p>
+</section>
+<section>
+<h2>💡 Forschungsfrage</h2>
+<p id="question"></p>
+<button onclick="q++;draw()">Nächste Frage</button>
+</section>
+<small>Idealisiertes Modell mit gleichen Verbrauchern. Elektronenbewegung und Helligkeit sind nicht maßstabsgetreu.</small>
+</main>
+<script>
+let m=1,closed=true,l1=true,l2=true;
+let flow=true,real=false,measure=false,q=0;
+const $=id=>document.getElementById(id);
+const questions=[
+"Was braucht eine Lampe, damit sie leuchtet?",
+"Was passiert beim Öffnen des Schalters?",
+"Was verändert sich bei höherer Spannung?",
+"Was passiert, wenn wir eine Lampe entfernen?",
+"Wo ist die Stromstärke gleich groß?",
+"Wie verteilt sich die Spannung?",
+"Warum werden Lampen im Haushalt parallel geschaltet?"
+];
+function mode(n){
+m=n;closed=true;l1=true;l2=true;
+$("point").value=0;
+draw();
+}
+function draw(){
+let U=+$("voltage").value;
+let I1=0,I2=0;
+if(closed){
+if(m===1)I1=l1?U/12:0;
+if(m===2)I1=I2=l1&&l2?U/24:0;
+if(m===3){
+I1=l1?U/12:0;
+I2=l2?U/12:0;
+}
+}
+let total=m===3?I1+I2:I1;
+let s="";
+function wire(d){
+s+=`<path d="${d}" fill="none" stroke="#b9d0df" stroke-width="5" stroke-linejoin="round"/>`;
+}
+function label(x,y,t,color="white",size=22){
+s+=`<text x="${x}" y="${y}" text-anchor="middle" fill="${color}" font-size="${size}">${t}</text>`;
+}
+function lamp(x,y,present,I,name){
+if(!present){
+wire(`M${x-40} ${y}h15 M${x+25} ${y}h15`);
+label(x,y-42,"Lücke","#ff9999");
+return;
+}
+let glow=I>0?Math.min(1,I*1.5):0;
+s+=`<circle cx="${x}" cy="${y}" r="34" fill="#ffdc45" opacity="${glow}"/>`;
+s+=`<circle cx="${x}" cy="${y}" r="30" fill="none" stroke="white" stroke-width="4"/>`;
+if(real){
+s+=`<rect x="${x-14}" y="${y+24}" width="28" height="18" rx="3" fill="#9eabb5"/>`;
+wire(`M${x-12} ${y+10}v-22 h24 v22`);
+}else{
+wire(`M${x-21} ${y-21}l42 42 M${x+21} ${y-21}l-42 42`);
+}
+label(x,y-45,name);
+}
+function dots(path,I,count){
+if(!flow||I<=0)return;
+let duration=Math.max(2,8/(I+.25));
+for(let i=0;i<count;i++){
+s+=`<circle r="6" fill="#55d9ff">
+<animateMotion dur="${duration}s" begin="-${i*duration/count}s" repeatCount="indefinite" path="${path}"/>
+</circle>`;
+}
+}
+function meter(x,y,t){
+s+=`<circle cx="${x}" cy="${y}" r="21" fill="#102438" stroke="#83e4df" stroke-width="3"/>`;
+label(x,y+7,t,"#83e4df");
+}
+label(450,32,["","Einfacher Stromkreis","Reihenschaltung","Parallelschaltung"][m],"#ffdc79",28);
+wire("M390 100 H110 V350");
+wire("M510 100 H650 M710 100 H790 V350");
+if(real){
+s+=`<rect x="390" y="75" width="120" height="50" rx="8" fill="#c79546"/>`;
+label(450,107,"Batterie","#102438",18);
+}else{
+wire("M390 100 H435 M465 100 H510 M435 70 V130 M465 85 V115");
+}
+label(410,65,"+");
+label(490,65,"−");
+label(450,155,U+" V","#ffdc79");
+s+=`<circle cx="650" cy="100" r="6" fill="white"/><circle cx="710" cy="100" r="6" fill="white"/>`;
+wire(closed?"M650 100 H710":"M650 100 L705 65");
+label(680,52,"Schalter");
+if(m===1){
+wire("M110 350 H410 M490 350 H790");
+lamp(450,350,l1,I1,"L1");
+}else if(m===2){
+wire("M110 350 H260 M340 350 H560 M640 350 H790");
+lamp(300,350,l1,I1,"L1");
+lamp(600,350,l2,I2,"L2");
+}else{
+wire("M110 350 V235 H410 M490 235 H790 V350 M110 350 H410 M490 350 H790");
+lamp(450,235,l1,I1,"L1");
+lamp(450,350,l2,I2,"L2");
+}
+let p=+$("point").value;
+if(measure){
+let x=p===0?450:m===2?(p===1?300:600):450;
+let y=p===0?100:m===3&&p===1?235:350;
+if(p===0){
+wire("M390 100 V180 H429 M471 180 H510 V100");
+meter(450,180,"V");
+meter(790,165,"A");
+}else if(p===1||m!==1){
+wire(`M${x-40} ${y}v65 h19 M${x+21} ${y+65}h19 v-65`);
+meter(x,y+65,"V");
+meter(x-100,y,"A");
+}
+}
+if(m===3){
+dots("M510 100 H790 V235 H110 V100 H390",I1,15);
+dots("M510 100 H790 V350 H110 V100 H390",I2,18);
+}else{
+dots("M510 100 H790 V350 H110 V100 H390",total,25);
+}
+$("board").innerHTML=s;
+$("u").textContent=U+" V";
+$("switch").textContent=closed?"Schalter öffnen":"Schalter schließen";
+$("lamp1").textContent=l1?"L1 entfernen":"L1 einsetzen";
+$("lamp2").textContent=l2?"L2 entfernen":"L2 einsetzen";
+$("lamp2").style.display=m===1?"none":"inline-block";
+$("point").options[2].disabled=m===1;
+let I=p===0?total:p===1?I1:I2;
+let V=p===0?U:m===2?(total?U/2:null):closed?U:0;
+let present=p===0||(p===1&&l1)||(p===2&&l2&&m!==1);
+$("values").textContent=!measure?"Messgeräte ausgeblendet":!present?"Kein Messobjekt vorhanden":"Stromstärke: "+I.toFixed(2)+" A | Spannung: "+(V===null?"nicht dargestellt":V.toFixed(1)+" V");
+$("question").textContent=questions[q%questions.length];
+}
+draw();
+</script>
+</body>
+</html>
