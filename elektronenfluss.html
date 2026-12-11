@@ -1,0 +1,175 @@
+ 
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elektronenfluss im Metall</title>
+<style>
+body {
+  font: 20px system-ui;
+  background: #102438;
+  color: white;
+  max-width: 1100px;
+  margin: auto;
+  padding: 24px;
+}
+h1 { color: #ffdc79; }
+canvas {
+  width: 100%;
+  background: #152f45;
+  border-radius: 16px;
+}
+button, input {
+  font: inherit;
+  margin: 8px;
+  padding: 10px;
+}
+button {
+  border: 0;
+  border-radius: 10px;
+}
+label { display: inline-block; }
+p { line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<h1>⚡ Elektronen im Metallleiter</h1>
+<p>Vergrößerter Längsschnitt durch einen Metalldraht</p>
+
+<canvas id="c" width="1000" height="350"></canvas>
+
+<button id="toggle">Spannung einschalten</button>
+<button id="pause">Pause</button>
+
+<label>
+  Spannung:
+  <input id="u" type="range" min="1" max="12" value="6">
+  <output id="uv">6 V</output>
+</label>
+
+<label>
+  Widerstand:
+  <input id="r" type="range" min="1" max="5" value="2">
+</label>
+
+<p id="status"></p>
+
+<p>🟠 Positive Atomrümpfe bleiben an ihren Gitterplätzen.</p>
+<p>🔵 Bewegliche Elektronen sind bereits im gesamten Metall vorhanden.</p>
+
+<small>
+Vereinfachtes Modell eines Leiterabschnitts in einem geschlossenen Stromkreis.
+Bewegungen und Größen sind nicht maßstabsgetreu.
+Der Widerstandsregler verändert die mittlere Drift,
+nicht die Anzahl der Elektronen.
+</small>
+
+<script>
+const c = document.querySelector('#c');
+const g = c.getContext('2d');
+const u = document.querySelector('#u');
+const r = document.querySelector('#r');
+const t = document.querySelector('#toggle');
+const p = document.querySelector('#pause');
+const s = document.querySelector('#status');
+
+let on = false;
+let paused = false;
+
+const e = Array.from({length:65}, () => ({
+  x:80+Math.random()*840,
+  y:85+Math.random()*180,
+  vx:Math.random()*2-1,
+  vy:Math.random()*2-1
+}));
+
+t.onclick = () => {
+  on = !on;
+  t.textContent = on
+    ? 'Spannung ausschalten'
+    : 'Spannung einschalten';
+};
+
+p.onclick = () => {
+  paused = !paused;
+  p.textContent = paused ? 'Weiter' : 'Pause';
+};
+
+function frame() {
+  let drift = on ? +u.value / +r.value * .35 : 0;
+
+  document.querySelector('#uv').value = u.value+' V';
+
+  s.textContent = on
+    ? 'Mit Spannung: ungeordnete Bewegung und zusätzliche Drift vom Minuspol zum Pluspol.'
+    : 'Ohne Spannung: ungeordnete Bewegung, kein gerichteter Strom.';
+
+  g.clearRect(0,0,1000,350);
+
+  g.fillStyle = '#29475c';
+  g.fillRect(65,65,870,220);
+
+  g.strokeStyle = '#a6b9c7';
+  g.lineWidth = 3;
+  g.strokeRect(65,65,870,220);
+
+  g.font = 'bold 26px system-ui';
+  g.fillStyle = 'white';
+  g.fillText(on ? '− Minuspol' : 'Ohne Spannung',70,40);
+
+  if(on) {
+    g.fillText('+ Pluspol',800,40);
+    g.fillStyle = '#6ee7ff';
+    g.fillText('Elektronendrift →',390,325);
+  }
+
+  for(let y=100; y<270; y+=75) {
+    for(let x=105; x<920; x+=90) {
+      g.beginPath();
+      g.arc(x,y,17,0,7);
+      g.fillStyle = '#e9a34d';
+      g.fill();
+
+      g.fillStyle = '#432c13';
+      g.font = 'bold 22px system-ui';
+      g.fillText('+',x-7,y+7);
+    }
+  }
+
+  for(let a of e) {
+    if(!paused) {
+      a.vx = (a.vx+(Math.random()-.5)*.6)*.94;
+      a.vy = (a.vy+(Math.random()-.5)*.6)*.94;
+
+      a.x += a.vx*2+drift;
+      a.y += a.vy*2;
+
+      if(a.x>925) a.x=75;
+      if(a.x<75) a.x=925;
+
+      if(a.y<76 || a.y>274) {
+        a.vy *= -1;
+        a.y = Math.max(76,Math.min(274,a.y));
+      }
+    }
+
+    g.beginPath();
+    g.arc(a.x,a.y,7,0,7);
+    g.fillStyle = '#55d9ff';
+    g.fill();
+
+    g.fillStyle = '#082538';
+    g.font = 'bold 12px system-ui';
+    g.fillText('−',a.x-4,a.y+4);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+frame();
+</script>
+
+</body>
+</html>
